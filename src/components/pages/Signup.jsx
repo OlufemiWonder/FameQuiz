@@ -1,24 +1,64 @@
 import {useState} from "react";
 import {motion} from "framer-motion";
-import {User, Mail, Lock, Eye, EyeOff, Loader2} from "lucide-react";
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import {Link, useNavigate} from "react-router-dom";
 import {Trophy} from "lucide-react";
+import {supabase} from "../../lib/supabaseClient";
 
-export default function Signup({onSignup}) {
+export default function Signup() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [selectedClass, setSelectedClass] = useState("SS1");
   const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSignup = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
+    setError("");
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
     setIsLoading(true);
-    // Simulate loading
-    setTimeout(() => {
-      if (onSignup) onSignup(fullName.trim() || "Scholar");
+
+    try {
+      const {data, error: authError} = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            class_level: selectedClass,
+            xp: 0,
+          },
+        },
+      });
+
+      if (authError) throw authError;
+
+      // Profile is now automatically created by a Database Trigger!
+      // No need for manual insertion here.
+
       navigate("/home");
-    }, 1000);
+    } catch (err) {
+      setError(err.message || "An error occurred during signup");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -49,6 +89,16 @@ export default function Signup({onSignup}) {
         className="w-full max-w-xl bg-brand-card border border-white/5 rounded-fame-xl p-8 md:p-12 shadow-2xl relative z-10"
       >
         <form className="space-y-6" onSubmit={handleSignup}>
+          {error && (
+            <motion.div
+              initial={{opacity: 0, height: 0}}
+              animate={{opacity: 1, height: "auto"}}
+              className="bg-red-50 border border-red-100 p-3 rounded-fame-md flex items-center gap-3 text-red-600 text-xs font-bold mb-4"
+            >
+              <AlertCircle size={16} />
+              {error}
+            </motion.div>
+          )}
           {/* Full Name */}
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-brand-muted px-1 uppercase tracking-widest">
@@ -84,6 +134,8 @@ export default function Signup({onSignup}) {
                 <input
                   type="email"
                   required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-white/50 border border-black/5 rounded-fame-md py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary/30 transition-all font-medium text-sm"
                 />
               </div>
@@ -128,6 +180,8 @@ export default function Signup({onSignup}) {
                   type={showPassword ? "text" : "password"}
                   placeholder="Create password"
                   required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-white/50 border border-black/5 rounded-fame-md py-3 pl-12 pr-12 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary/30 transition-all font-medium text-sm"
                 />
                 <button
@@ -154,6 +208,8 @@ export default function Signup({onSignup}) {
                   type="password"
                   placeholder="Repeat password"
                   required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full bg-white/50 border border-black/5 rounded-fame-md py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary/30 transition-all font-medium text-sm"
                 />
               </div>

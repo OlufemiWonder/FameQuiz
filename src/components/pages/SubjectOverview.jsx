@@ -8,7 +8,20 @@ import {
   Clock,
   Target,
   ChevronRight,
+  Calculator,
+  Languages,
+  Atom,
+  TestTube2,
+  PenTool,
 } from "lucide-react";
+
+const iconMap = {
+  Calculator: Calculator,
+  Languages: Languages,
+  Atom: Atom,
+  TestTube2: TestTube2,
+  PenTool: PenTool,
+};
 
 const containerVariants = {
   hidden: {opacity: 0},
@@ -37,6 +50,7 @@ export default function SubjectOverview() {
   const location = useLocation();
   const navigate = useNavigate();
   const subject = location.state?.subject;
+  const userClassLevel = location.state?.userClassLevel;
 
   if (!subject) {
     return (
@@ -57,7 +71,7 @@ export default function SubjectOverview() {
   }
 
   const startQuiz = () => {
-    navigate("/quiz", {state: {subject}});
+    navigate("/quiz", {state: {subject, userClassLevel}});
   };
 
   return (
@@ -75,7 +89,7 @@ export default function SubjectOverview() {
             <div className="w-8 h-8 bg-brand-primary rounded-fame-sm flex items-center justify-center shadow-lg shadow-brand-primary/10">
               <Trophy className="text-white fill-white" size={16} />
             </div>
-            <span className="text-lg font-bold tracking-tight">FameQuiz</span>
+            {/* <span className="text-lg font-bold tracking-tight">FameQuiz</span> */}
           </div>
         </div>
       </header>
@@ -94,7 +108,10 @@ export default function SubjectOverview() {
                 <div
                   className={`w-20 h-20 ${subject.color.replace("bg-", "bg-")}/10 border border-black/5 rounded-fame-xl flex items-center justify-center text-brand-primary`}
                 >
-                  {Object.cloneElement(subject.icon, {size: 32})}
+                  {(() => {
+                    const Icon = iconMap[subject.icon] || Trophy;
+                    return <Icon size={32} />;
+                  })()}
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold tracking-tight mb-2">
@@ -185,11 +202,11 @@ export default function SubjectOverview() {
                 </p>
                 <div className="space-y-3 mb-8">
                   <div className="flex items-center gap-3 text-brand-muted text-[11px] font-bold uppercase tracking-wide">
-                    <Clock size={14} className="text-brand-primary" /> 45
+                    <Clock size={14} className="text-brand-primary" /> 30
                     Minutes Limit
                   </div>
                   <div className="flex items-center gap-3 text-brand-muted text-[11px] font-bold uppercase tracking-wide">
-                    <Target size={14} className="text-brand-primary" /> 20
+                    <Target size={14} className="text-brand-primary" /> 40
                     Multiple Choice Questions
                   </div>
                   <div className="flex items-center gap-3 text-brand-muted text-[11px] font-bold uppercase tracking-wide">

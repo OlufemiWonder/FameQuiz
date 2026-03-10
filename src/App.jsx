@@ -1,5 +1,6 @@
-import {useState} from "react";
+import {useState, useEffect} from "react";
 import {BrowserRouter, Routes, Route, Navigate} from "react-router-dom";
+import {supabase} from "./lib/supabaseClient";
 
 import LandingPage from "./components/pages/LandingPage";
 import Login from "./components/pages/Login";
@@ -7,6 +8,8 @@ import Signup from "./components/pages/Signup";
 import Dashboard from "./components/pages/Dashboard";
 import QuizPage from "./components/pages/QuizPage";
 import SubjectOverview from "./components/pages/SubjectOverview";
+
+import Appheader from "./components/organisms/header/header";
 
 // Wraps routes that require the user to be logged in.
 // If not authenticated, redirects to /login.
@@ -18,25 +21,44 @@ function ProtectedRoute({isAuthenticated, children}) {
 }
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userName, setUserName] = useState("");
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const handleLogin = (name) => {
-    setUserName(name || "Scholar");
-    setIsAuthenticated(true);
-  };
-  const handleSignup = (name) => {
-    setUserName(name || "Scholar");
-    setIsAuthenticated(true);
-  };
+  useEffect(() => {
+    // Check active sessions and sets the session
+    supabase.auth.getSession().then(({data: {session}}) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    // Listen for changes on auth state (logged in, signed out, etc.)
+    const {
+      data: {subscription},
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-brand-surface flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-primary"></div>
+      </div>
+    );
+  }
+
+  const isAuthenticated = !!session;
+  const userName = session?.user?.user_metadata?.full_name || "Scholar";
 
   return (
     <BrowserRouter>
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<Login onLogin={handleLogin} />} />
-        <Route path="/signup" element={<Signup onSignup={handleSignup} />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
         {/* Protected Routes */}
         <Route
@@ -44,6 +66,7 @@ export default function App() {
           element={
             <ProtectedRoute isAuthenticated={isAuthenticated}>
               <Dashboard userName={userName} />
+              <Appheader />
             </ProtectedRoute>
           }
         />

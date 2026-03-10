@@ -1,21 +1,36 @@
 import {motion} from "framer-motion";
-import {Mail, Lock, ArrowRight, Loader2} from "lucide-react";
+import {Mail, Lock, ArrowRight, Loader2, AlertCircle} from "lucide-react";
 import {Link, useNavigate} from "react-router-dom";
 import {Trophy} from "lucide-react";
 import {useState} from "react";
+import {supabase} from "../../lib/supabaseClient";
 
-export default function Login({onLogin}) {
+export default function Login() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate loading
-    setTimeout(() => {
-      if (onLogin) onLogin();
+    setError("");
+
+    try {
+      const {error: authError} = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (authError) throw authError;
+
       navigate("/home");
-    }, 800);
+    } catch (err) {
+      setError(err.message || "Invalid login credentials");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -46,6 +61,16 @@ export default function Login({onLogin}) {
         </div>
 
         <form className="space-y-6" onSubmit={handleLogin}>
+          {error && (
+            <motion.div
+              initial={{opacity: 0, height: 0}}
+              animate={{opacity: 1, height: "auto"}}
+              className="bg-red-50 border border-red-100 p-3 rounded-fame-md flex items-center gap-3 text-red-600 text-xs font-bold mb-4"
+            >
+              <AlertCircle size={16} />
+              {error}
+            </motion.div>
+          )}
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-brand-muted px-1 uppercase tracking-widest">
               Email Address
@@ -59,6 +84,8 @@ export default function Login({onLogin}) {
                 type="email"
                 placeholder="email@example.com"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-white/50 border border-black/5 rounded-fame-md py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary/30 transition-all font-medium text-sm"
               />
             </div>
@@ -85,6 +112,8 @@ export default function Login({onLogin}) {
                 type="password"
                 placeholder="Enter your password"
                 required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-white/50 border border-black/5 rounded-fame-md py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary/30 transition-all font-medium text-sm"
               />
             </div>

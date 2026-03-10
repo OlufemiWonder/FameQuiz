@@ -17,43 +17,58 @@ import {
   PenTool,
   ArrowRight,
 } from "lucide-react";
-import {useNavigate} from "react-router-dom";
+import {useNavigate, Link} from "react-router-dom";
 import {DashboardSkeleton} from "../ui/Skeleton";
+import {supabase} from "../../lib/supabaseClient";
+import Appheader from "../organisms/header/header";
+
+const iconMap = {
+  Calculator: <Calculator size={20} />,
+  Languages: <Languages size={20} />,
+  Atom: <Atom size={20} />,
+  TestTube2: <TestTube2 size={20} />,
+  PenTool: <PenTool size={20} />,
+};
 
 const subjects = [
   {
+    id: 1,
     name: "Mathematics",
     topics: "Algebra, Geometry, Statistics",
     progress: 65,
-    icon: <Calculator size={20} />,
+    icon: "Calculator",
     color: "bg-blue-500",
   },
   {
+    id: 2,
     name: "English Language",
     topics: "Comprehension, Grammar, Lexis",
     progress: 40,
-    icon: <Languages size={20} />,
+    icon: "Languages",
     color: "bg-purple-500",
   },
   {
+    id: 3,
     name: "Physics",
     topics: "Mechanics, Light, Electricity",
     progress: 12,
-    icon: <Atom size={20} />,
+    icon: "Atom",
     color: "bg-orange-500",
   },
   {
+    id: 5,
     name: "Chemistry",
     topics: "Organic, Stoichiometry, Bonding",
     progress: 80,
-    icon: <TestTube2 size={20} />,
+    icon: "TestTube2",
     color: "bg-teal-500",
   },
   {
+    id: 4,
     name: "Technical Drawing",
     topics: "Isometric, Projection, Tools",
     progress: 5,
-    icon: <PenTool size={20} />,
+    icon: "PenTool",
     color: "bg-red-500",
   },
 ];
@@ -84,10 +99,37 @@ const itemVariants = {
 export default function Dashboard({userName = "Scholar"}) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
+  const [profile, setProfile] = useState(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 1200);
-    return () => clearTimeout(timer);
+    const fetchProfile = async () => {
+      try {
+        const {
+          data: {session},
+        } = await supabase.auth.getSession();
+        if (session) {
+          const {data, error} = await supabase
+            .from("profiles")
+            .select("id, full_name, class_level, xp")
+            .eq("id", session.user.id);
+
+          if (error) {
+            console.error("Error fetching profile:", error);
+          } else if (data && data.length > 0) {
+            setProfile(data[0]);
+          } else {
+            console.info("Profile not found for current user.");
+            // Optionally: navigate to signup or show a "Create Profile" modal
+          }
+        }
+      } catch (err) {
+        console.error("Profile fetch error:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProfile();
   }, []);
 
   if (isLoading) return <DashboardSkeleton />;
@@ -95,53 +137,14 @@ export default function Dashboard({userName = "Scholar"}) {
   return (
     <div className="bg-brand-surface min-h-screen text-slate-900 font-sans selection:bg-brand-primary/30 antialiased">
       {/* Header */}
-      <header className="h-16 px-6 lg:px-10 flex items-center justify-between border-b border-black/5 bg-white/50 backdrop-blur-xl sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-brand-primary rounded-fame-sm flex items-center justify-center shadow-lg shadow-brand-primary/10">
-            <Trophy className="text-white fill-white" size={18} />
-          </div>
-          <span className="text-lg font-bold tracking-tight hidden sm:block">
-            FameQuiz
-          </span>
-        </div>
-
-        <div className="flex-1 max-w-md mx-8 relative group hidden md:block">
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted group-focus-within:text-brand-primary transition-colors"
-            size={16}
-          />
-          <input
-            type="text"
-            placeholder="Search subjects or topics..."
-            className="w-full bg-white/50 border border-black/5 rounded-fame-md py-2.5 pl-12 pr-4 text-sm font-medium focus:outline-none focus:border-brand-primary/30 transition-all text-slate-900"
-          />
-        </div>
-
-        <div className="flex items-center gap-6">
-          <div className="bg-brand-primary/10 border border-brand-primary/20 px-4 py-1.5 rounded-full flex items-center gap-2">
-            <Trophy size={14} className="text-brand-primary" />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900">
-              2,450 XP
-            </span>
-          </div>
-          <div className="w-8 h-8 rounded-fame-sm bg-gradient-to-tr from-brand-primary to-brand-primary-light p-0.5">
-            <div className="w-full h-full bg-brand-card rounded-[7px] flex items-center justify-center overflow-hidden">
-              <img
-                src="https://api.dicebear.com/7.x/avataaars/svg?seed=Chidi"
-                alt="User"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </header>
+      <Appheader />
 
       <main className="p-6 lg:p-10 max-w-[1400px] mx-auto">
         {/* Welcome Section */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-12">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight flex items-center gap-3">
-              Welcome back, {userName}
+              Welcome back, {profile?.full_name || userName}
               <Flame
                 className="text-brand-primary fill-brand-primary"
                 size={28}
@@ -180,7 +183,17 @@ export default function Dashboard({userName = "Scholar"}) {
                     Complete this module to earn bonus experience.
                   </p>
                 </div>
-                <button className="px-8 py-4 bg-brand-primary text-white font-bold rounded-fame-md hover:bg-brand-primary-light active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/10">
+                <button
+                  onClick={() =>
+                    navigate("/quiz", {
+                      state: {
+                        subject: subjects.find((s) => s.name === "Physics"),
+                        userClassLevel: profile?.class_level,
+                      },
+                    })
+                  }
+                  className="px-8 py-4 bg-brand-primary text-white font-bold rounded-fame-md hover:bg-brand-primary-light active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/10"
+                >
                   Begin Module <ArrowRight size={18} />
                 </button>
               </div>
@@ -198,6 +211,7 @@ export default function Dashboard({userName = "Scholar"}) {
               </div>
 
               <motion.div
+                id="subjects"
                 variants={containerVariants}
                 initial="hidden"
                 animate="visible"
@@ -209,14 +223,19 @@ export default function Dashboard({userName = "Scholar"}) {
                     variants={itemVariants}
                     className="p-6 bg-brand-card border border-black/5 rounded-fame-lg hover:border-brand-primary/30 transition-all cursor-pointer group shadow-sm hover:shadow-md"
                     onClick={() =>
-                      navigate("/subject-overview", {state: {subject: sub}})
+                      navigate("/subject-overview", {
+                        state: {
+                          subject: sub,
+                          userClassLevel: profile?.class_level,
+                        },
+                      })
                     }
                   >
                     <div className="flex justify-between items-start mb-8">
                       <div
                         className={`w-12 h-12 ${sub.color.replace("bg-", "bg-")}/10 rounded-fame-md flex items-center justify-center text-brand-primary`}
                       >
-                        {sub.icon}
+                        {iconMap[sub.icon]}
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">
@@ -239,7 +258,12 @@ export default function Dashboard({userName = "Scholar"}) {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate("/quiz", {state: {subject: sub}});
+                        navigate("/quiz", {
+                          state: {
+                            subject: sub,
+                            userClassLevel: profile?.class_level,
+                          },
+                        });
                       }}
                       className="flex items-center justify-between w-full group/btn hover:translate-x-1 transition-transform duration-300"
                     >
@@ -318,8 +342,8 @@ export default function Dashboard({userName = "Scholar"}) {
                   {name: "Bose A.", xp: "4,120 XP", rank: 1, avatar: "1"},
                   {name: "Umar J.", xp: "3,850 XP", rank: 2, avatar: "2"},
                   {
-                    name: "Scholar",
-                    xp: "2,450 XP",
+                    name: profile?.full_name || "Scholar",
+                    xp: `${profile?.xp || 0} XP`,
                     rank: 12,
                     avatar: "Chidi",
                     active: true,
