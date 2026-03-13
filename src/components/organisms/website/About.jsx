@@ -4,8 +4,10 @@ import {Link} from "react-router-dom";
 
 export default function AboutPage() {
   return (
-    <div className="bg-brand-surface text-slate-900 min-h-screen font-sans selection:bg-brand-primary/30 antialiased"
-    id="about">
+    <div
+      className="bg-brand-surface text-slate-900 min-h-screen font-sans selection:bg-brand-primary/30 antialiased"
+      id="about"
+    >
       {/* Our Story Section */}
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -94,7 +96,7 @@ export default function AboutPage() {
             {
               title: "Accessibility",
               desc: "Ensuring our tools are affordable and usable even on low-bandwidth connections across Nigeria.",
-              icon: <heart className="text-[#FF4D6D]" size={24} />,
+              icon: <Heart className="text-[#FF4D6D]" size={24} />,
               bg: "bg-[#FF4D6D]/10",
             },
           ].map((value, i) => (
